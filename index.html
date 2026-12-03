@@ -61,7 +61,7 @@
         fov: 40,
         near: 0.1,
         far: 60,
-        position: { x: 0, y: 3, z: 12 },
+        position: { x: 0, y: 3.8, z: 16 },
         rotXdeg: -10
       },
       lights: {
@@ -87,15 +87,15 @@
         }
       },
       treeParticles: {
-        count: 3600,
+        count: 6200,
         size: 2.2,
-        leafColors: [0x7bc6ff, 0x5aa6ff, 0x8fd1ff],
-        ornamentColors: [0xff4b81, 0xffc857, 0x4deeea, 0xffffa1, 0xc792ea, 0xff9a00],
+        leafColors: [0x075c35, 0x0b7a43, 0x14834b],
+        ornamentColors: [0xc91d32, 0xe53935, 0xb51228, 0x1f8a50, 0x3fa85c, 0xffd36a],
         ornamentRatio: 0.12,
         yMin: 0.7,
-        yMax: 5.3,
-        baseRadius: 2.2,
-        topRadius: 0.25,
+        yMax: 7.4,
+        baseRadius: 2.8,
+        topRadius: 0.18,
         radialNoise: 0.24,
         floatAmp: 0.20,
         floatSpeed: 1.5,
@@ -218,6 +218,8 @@
       buildTreeParticles();
       buildGroundSnow();
       buildOrnaments();
+      buildEvergreenLayers();
+      buildGiftBoxes();
 
       window.addEventListener('resize', onResize);
     }
@@ -238,6 +240,51 @@
       spot.position.set(scfg.position.x, scfg.position.y, scfg.position.z);
       spot.castShadow = true;
       scene.add(spot);
+    }
+
+
+    // Natural layered evergreen silhouette with rich forest green.
+    function buildEvergreenLayers() {
+      const layers = 6;
+      for (let i = 0; i < layers; i++) {
+        const top = 7.6 - i * 0.88;
+        const radius = 2.75 * (top / 7.6);
+        const geo = new THREE.ConeGeometry(radius, 2.25, 12, 2);
+        const mat = new THREE.MeshStandardMaterial({ color: i % 2 ? 0x075b32 : 0x0b713d, roughness: 0.94, metalness: 0.02, flatShading: true });
+        const bough = new THREE.Mesh(geo, mat);
+        bough.position.y = 1.0 + i * 0.92;
+        bough.castShadow = true;
+        bough.receiveShadow = true;
+        treeGroup.add(bough);
+      }
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 1.25, 10), new THREE.MeshStandardMaterial({color:0x68432b, roughness:1}));
+      trunk.position.y = 0.55;
+      treeGroup.add(trunk);
+    }
+
+    // Wrapped gifts clustered around the tree base.
+    function buildGiftBoxes() {
+      const palette = [0xa80f25, 0xc91f35, 0x17643a, 0x247d4a, 0xd7b66f];
+      for (let i = 0; i < 24; i++) {
+        const angle = i * 2.399;
+        const ring = 1.55 + (i % 4) * 0.38;
+        const size = 0.35 + (i % 5) * 0.09;
+        const group = new THREE.Group();
+        const boxMat = new THREE.MeshStandardMaterial({color:palette[i % palette.length], roughness:0.38, metalness:0.12});
+        const box = new THREE.Mesh(new THREE.BoxGeometry(size, size * 0.78, size), boxMat);
+        box.position.y = size * 0.39;
+        group.add(box);
+        const ribbonMat = new THREE.MeshStandardMaterial({color:i % 2 ? 0xf2d78f : 0xffe6c4, metalness:0.55, roughness:0.25});
+        const band1 = new THREE.Mesh(new THREE.BoxGeometry(size * 0.16, size * 0.8, size * 1.01), ribbonMat);
+        band1.position.y = size * 0.39; group.add(band1);
+        const band2 = new THREE.Mesh(new THREE.BoxGeometry(size * 1.01, size * 0.8, size * 0.16), ribbonMat);
+        band2.position.y = size * 0.39; group.add(band2);
+        const bow = new THREE.Mesh(new THREE.TorusGeometry(size * 0.14, size * 0.035, 6, 12), ribbonMat);
+        bow.position.y = size * 0.82; group.add(bow);
+        group.position.set(Math.cos(angle) * ring, 0.08, Math.sin(angle) * ring);
+        group.rotation.y = -angle;
+        treeGroup.add(group);
+      }
     }
 
     // ========= Ground + Tree trunk + Stars =========
@@ -586,7 +633,7 @@
     function buildOrnaments() {
       const cfg = CONFIG.treeParticles;
       const colors = cfg.ornamentColors;
-      const ornamentCount = 28; 
+      const ornamentCount = 110; 
 
       function pick(arr) {
         return arr[Math.floor(Math.random() * arr.length)];
