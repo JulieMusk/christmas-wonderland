@@ -32,7 +32,7 @@
       pointer-events: none;
       line-height: 1.5;
     }
-  </style>
+  #credits { position:fixed; right:12px; bottom:10px; max-width:48vw; color:#c9d1ce; font:10px/1.5 system-ui,sans-serif; text-align:right; opacity:.82; z-index:2; }\n    #credits a { color:#e6c980; text-decoration:none; }\n    #credits a:hover { text-decoration:underline; }\n    @media(max-width:700px){ #credits{max-width:70vw;font-size:8px;} }\n  </style>
 </head>
 <body>
   <canvas id="webgl"></canvas>
@@ -206,6 +206,8 @@
       renderer.setPixelRatio(window.devicePixelRatio);
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.shadowMap.enabled = true;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
 
       clock = new THREE.Clock();
 
@@ -220,6 +222,7 @@
       buildOrnaments();
       buildEvergreenLayers();
       buildGiftBoxes();
+      buildPhotoOrnaments();
 
       window.addEventListener('resize', onResize);
     }
@@ -284,6 +287,44 @@
         group.position.set(Math.cos(angle) * ring, 0.08, Math.sin(angle) * ring);
         group.rotation.y = -angle;
         treeGroup.add(group);
+      }
+    }
+
+
+    // Framed G-Dragon photo ornaments. Images are CC-licensed and credited in the footer.
+    function buildPhotoOrnaments() {
+      const photos = [
+        { src: 'https://commons.wikimedia.org/wiki/Special:FilePath/G-Dragon_in_October_2025.jpg?width=420', link: 'https://commons.wikimedia.org/wiki/File:G-Dragon_in_October_2025.jpg' },
+        { src: 'https://commons.wikimedia.org/wiki/Special:FilePath/G-Dragon_2012.jpg?width=420', link: 'https://commons.wikimedia.org/wiki/File:G-Dragon_2012.jpg' }
+      ];
+      const loader = new THREE.TextureLoader();
+      loader.setCrossOrigin('anonymous');
+      for (let i = 0; i < 8; i++) {
+        const entry = photos[i % photos.length];
+        loader.load(entry.src, texture => {
+          texture.colorSpace = THREE.SRGBColorSpace;
+          const group = new THREE.Group();
+          const frame = new THREE.Mesh(
+            new THREE.BoxGeometry(0.58, 0.78, 0.075),
+            new THREE.MeshStandardMaterial({ color: 0xc69b50, metalness: 0.78, roughness: 0.24, emissive: 0x4a2609, emissiveIntensity: 0.3 })
+          );
+          group.add(frame);
+          const photo = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.48, 0.67),
+            new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide })
+          );
+          photo.position.z = 0.042;
+          group.add(photo);
+          const tier = 0.3 + (i % 4) * 0.17;
+          const y = 1.6 + tier * 5.2;
+          const angle = i * Math.PI * 2 / 8;
+          const radius = 2.25 * (1 - tier * 0.78);
+          group.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+          group.lookAt(0, y, 0);
+          group.rotation.y += Math.PI;
+          group.userData.photoSource = entry.link;
+          treeGroup.add(group);
+        }, undefined, error => console.warn('Could not load photo ornament', error));
       }
     }
 
